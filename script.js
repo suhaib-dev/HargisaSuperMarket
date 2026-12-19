@@ -1,7 +1,7 @@
-// ---------- 0. Meesha backend-ku ku jiro ----------
-// Haddii bogga iyo server-ka ay isku meel yihiin (local ama Render): ka dhig ""
-// Haddii bogga GitHub Pages ku jiro: ku qor URL-ka Render, tusaale "https://hargeisa-market.onrender.com"
+// ---------- 0. Backend ama Local ----------
+// "" = server isku meel (local/Render). Haddii server-ku jirin, bogga wuxuu ku wareegayaa Local mode.
 const API_BASE = "";
+let mode = "server";
 
 // ---------- 1. Xogta ----------
 let products = [];
@@ -9,6 +9,21 @@ let customers = [];
 let sales = { total: 0, transactions: 0, items: 0 };
 let cart = [];
 const DAILY_TARGET = 500;
+
+const SEED = [
+  { id: 1,  name: "Bariis 5kg", cat: "Cunto",    price: 6.5, stock: 40,  min: 10 },
+  { id: 2,  name: "Sonkor 1kg", cat: "Cunto",    price: 1.2, stock: 60,  min: 15 },
+  { id: 3,  name: "Saliid 1L",  cat: "Cunto",    price: 3.0, stock: 8,   min: 12 },
+  { id: 4,  name: "Bur 2kg",    cat: "Cunto",    price: 2.4, stock: 35,  min: 10 },
+  { id: 5,  name: "Baasto",     cat: "Cunto",    price: 1.0, stock: 50,  min: 15 },
+  { id: 6,  name: "Shaah",      cat: "Cabitaan", price: 2.2, stock: 25,  min: 8  },
+  { id: 7,  name: "Biyo 1.5L",  cat: "Cabitaan", price: 0.6, stock: 120, min: 30 },
+  { id: 8,  name: "Caano 1L",   cat: "Caano",    price: 1.5, stock: 5,   min: 10 },
+  { id: 9,  name: "Ukun (12)",  cat: "Caano",    price: 2.8, stock: 0,   min: 6  },
+  { id: 10, name: "Muus 1kg",   cat: "Khudaar",  price: 1.1, stock: 30,  min: 8  },
+  { id: 11, name: "Yaanyo 1kg", cat: "Khudaar",  price: 1.4, stock: 22,  min: 8  },
+  { id: 12, name: "Saabuun",    cat: "Nadiifin", price: 0.8, stock: 45,  min: 10 },
+];
 
 // ---------- 2. Gacmo-qabyo ----------
 const $ = (sel) => document.querySelector(sel);
@@ -20,21 +35,11 @@ const escapeHtml = (s) =>
 
 function toast(message) {
   const el = $("#toast");
+  if (!el) return;
   el.textContent = message;
   el.classList.add("show");
   clearTimeout(toast.t);
   toast.t = setTimeout(() => el.classList.remove("show"), 2600);
-}
-
-async function api(path, options = {}) {
-  const res = await fetch(API_BASE + path, {
-    method: options.method || "GET",
-    headers: { "Content-Type": "application/json" },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Khalad ayaa dhacay");
-  return data;
 }
 
 function stockBadge(p) {
@@ -43,25 +48,129 @@ function stockBadge(p) {
   return `<span class="badge">${p.stock}</span>`;
 }
 
-// ---------- 3. Theme (dark / light) ----------
+// ---------- 3. Keydinta Local (marka backend-ku jirin) ----------
+const store = {
+  get(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem("hsm-" + key)); return v ?? fallback; }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem("hsm-" + key, JSON.stringify(value)); } catch {}
+  },
+};
+
+function localApi(path, options = {}) {
+  const method = options.method || "GET";
+  const body = options.body || {};
+  const fail = (m) => { throw new Error(m); };
+
+  const prods = store.get("products", SEED);
+  const custs = store.get("customers", []);
+  const sold  = store.get("sales", []);
+
+  if (path === "/api/products") return prods;
+
+  if (path === "/api/summary") {
+    const today = new Date().toDateString();
+    return sold.filter((s) => s.day === today).reduce(
+      (a, s) => ({ total: a.total + s.total, transactions: a.transactions + 1, items: a.items + s.items }),
+      { total: 0, transactions: 0, items: 0 }
+    );
+  }
+
+  if (path === "/api/customers" && method === "GET") return custs;
+
+  if (path === "/api/customers" && method === "POST") {
+    const { name = "", phone = "", email = "", area = "", plan = "Caadi" } = body;
+    const key = String(phone).replace(/\D/g, "");
+    if (name.trim().split(/\s+/).length < 2) fail("Fadlan geli magacaaga oo dhan.");
+    if (key.length < 7) fail("Taleefanku waa inuu ahaadaa ugu yaraan 7 lambar.");
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) fail("Email-ku sax ma aha.");
+    if (!area) fail("Dooro xaafadda.");
+    if (custs.some((c) => c.phone.replace(/\D/g, "") === key)) fail("Taleefankan hore ayaa loo diiwaangeliyey.");
+
+    const seq = store.get("seq", 0) + 1;
+    store.set("seq", seq);
+    const c = { id: "HSM-" + String(seq).padStart(4, "0"), name: name.trim(), phone: phone.trim(), email: email.trim(), area, plan };
+    custs.push(c);
+    store.set("customers", custs);
+    return c;
+  }
+
+  if (path.startsWith("/api/customers/") && method === "DELETE") {
+    const id = path.split("/").pop();
+    store.set("customers", custs.filter((c) => c.id !== id));
+    return { ok: true };
+  }
+
+  if (path === "/api/sales" && method === "POST") {
+    const items = body.items;
+    if (!Array.isArray(items) || !items.length) fail("Dambiishu waa madhan yahay.");
+    let total = 0, count = 0;
+    items.forEach(({ id, qty }) => {
+      const p = prods.find((x) => x.id === id);
+      if (!p) fail("Alaab lama helin.");
+      if (p.stock < qty) fail(`${p.name}: haraygu kuma filna.`);
+      total += p.price * qty;
+      count += qty;
+    });
+    items.forEach(({ id, qty }) => { prods.find((x) => x.id === id).stock -= qty; });
+    sold.push({ total, items: count, day: new Date().toDateString() });
+    store.set("products", prods);
+    store.set("sales", sold);
+    return { total, items: count };
+  }
+
+  fail("Waddadan lama aqoon.");
+}
+
+// ---------- 4. api(): server haddii uu jiro, haddii kale local ----------
+async function api(path, options = {}) {
+  if (mode === "local") return localApi(path, options);
+
+  let res;
+  try {
+    res = await fetch(API_BASE + path, {
+      method: options.method || "GET",
+      headers: { "Content-Type": "application/json" },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    const e = new Error("Server-ka lama gaadhi karo"); e.offline = true; throw e;
+  }
+
+  const isJson = (res.headers.get("content-type") || "").includes("application/json");
+  if (!isJson) { const e = new Error("Backend ma jiro"); e.offline = true; throw e; }
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Khalad ayaa dhacay");
+  return data;
+}
+
+// ---------- 5. Theme (dark / light) ----------
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  $("#theme-btn").textContent = theme === "dark" ? "☀️" : "🌙";
+  const btn = $("#theme-btn");
+  if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
   try { localStorage.setItem("hsm-theme", theme); } catch {}
 }
-$("#theme-btn").addEventListener("click", () =>
-  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")
-);
-setTheme(document.documentElement.dataset.theme || "light");
+{
+  let saved = null;
+  try { saved = localStorage.getItem("hsm-theme"); } catch {}
+  setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  const btn = $("#theme-btn");
+  if (btn) btn.addEventListener("click", () =>
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+}
 
-// ---------- 4. Salaanta ----------
+// ---------- 6. Salaanta ----------
 function renderHeader() {
   const h = new Date().getHours();
   const hello = h < 12 ? "Subax wanaagsan" : h < 18 ? "Galab wanaagsan" : "Fiid wanaagsan";
   $("#greeting").textContent = `${hello}, Hargeisa Super-market`;
 }
 
-// ---------- 5. Dashboard ----------
+// ---------- 7. Dashboard ----------
 function renderStats() {
   const low = products.filter((p) => p.stock > 0 && p.stock <= p.min).length;
   const out = products.filter((p) => p.stock === 0).length;
@@ -100,7 +209,7 @@ function renderStats() {
     : `<tr><td colspan="4" class="empty">Alaab oo dhan way ku filan tahay.</td></tr>`;
 }
 
-// ---------- 6. POS ----------
+// ---------- 8. POS ----------
 function renderPos(filter = "") {
   const list = products.filter((p) => matches(p.name + " " + p.cat, filter));
   $("#pos-grid").innerHTML = list.map((p) => `
@@ -157,7 +266,7 @@ async function checkout() {
   }
 }
 
-// ---------- 7. Alaabta ----------
+// ---------- 9. Alaabta ----------
 function renderProducts(filter = "") {
   $("#product-table").innerHTML = products
     .filter((p) => matches(p.name + " " + p.cat, filter))
@@ -165,7 +274,7 @@ function renderProducts(filter = "") {
     .join("");
 }
 
-// ---------- 8. Macaamiisha ----------
+// ---------- 10. Macaamiisha ----------
 function renderCustomers(filter = "") {
   const list = customers.filter((c) => matches(`${c.id} ${c.name} ${c.phone} ${c.area}`, filter));
   $("#customer-table").innerHTML = list.length
@@ -181,6 +290,7 @@ function renderCustomers(filter = "") {
 
 async function registerCustomer(e) {
   e.preventDefault();
+  const form = e.target;
   const error = $("#r-error");
   error.textContent = "";
   try {
@@ -194,7 +304,7 @@ async function registerCustomer(e) {
         plan: document.querySelector('input[name="r-plan"]:checked').value,
       },
     });
-    e.target.reset();
+    form.reset();
     toast(`Waad guuleysatay! Lambarka kaarkaaga: ${c.id}`);
     await load();
     showView("customers");
@@ -203,7 +313,7 @@ async function registerCustomer(e) {
   }
 }
 
-// ---------- 9. Bogagga & xogta ----------
+// ---------- 11. Bogagga ----------
 function showView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
   document.querySelectorAll(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
@@ -220,18 +330,22 @@ function refresh() {
   renderCart();
 }
 
-async function load() {
-  try {
-    [products, customers, sales] = await Promise.all([
-      api("/api/products"), api("/api/customers"), api("/api/summary"),
-    ]);
-    refresh();
-  } catch (e) {
-    toast("Server-ka lama gaadhi karo. Isku day mar kale.");
-  }
+async function fetchAll() {
+  return Promise.all([api("/api/products"), api("/api/customers"), api("/api/summary")]);
 }
 
-// ---------- 10. Dhacdooyinka ----------
+async function load() {
+  try {
+    [products, customers, sales] = await fetchAll();
+  } catch (e) {
+    if (!e.offline) return toast(e.message);
+    mode = "local"; // backend ma jiro -> isticmaal browser-ka
+    [products, customers, sales] = await fetchAll();
+  }
+  refresh();
+}
+
+// ---------- 12. Dhacdooyinka ----------
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 $("#menu-btn").addEventListener("click", () => document.body.classList.toggle("menu-open"));
 $("#overlay").addEventListener("click", () => document.body.classList.remove("menu-open"));
@@ -261,6 +375,6 @@ $("#search").addEventListener("input", (e) => {
   renderCustomers(e.target.value);
 });
 
-// ---------- 11. Bilow ----------
+// ---------- 13. Bilow ----------
 renderHeader();
 load();
