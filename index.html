@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hargeisa Super-market</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <!-- LOGO: ku dhig sawirkaaga folder-ka magaca "logo.png" -->
+      <span class="logo">
+        <b>H</b>
+        <img src="Hargeisa Supermarket Logo Banner.png" alt="Hargeisa Super-market logo"
+             onload="this.previousElementSibling.hidden = true"
+             onerror="this.remove()">
+      </span>
+      <div>
+        <strong>Hargeisa</strong>
+        <small>Super-market</small>
+      </div>
+    </div>
+
+    <nav>
+      <p class="nav-title">Hawlaha maalinta</p>
+      <button class="nav-link active" data-view="dashboard">Dashboard</button>
+      <button class="nav-link" data-view="pos">Iibka (POS)</button>
+
+      <p class="nav-title">Macaamiisha</p>
+      <button class="nav-link" data-view="register">Is-diiwaangeli</button>
+      <button class="nav-link" data-view="customers">Macaamiisha</button>
+
+      <p class="nav-title">Bakhaarka</p>
+      <button class="nav-link" data-view="products">Alaabta</button>
+    </nav>
+
+    <div class="branch">
+      <span class="dot"></span>
+      <div><small>Laanta shaqeysa</small><strong>Hargeisa Dhexe</strong></div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="content">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="Fur menu-ga">
+        <span></span><span></span><span></span>
+      </button>
+      <input type="search" id="search" placeholder="Raadi alaab ama macmiil..." aria-label="Raadi">
+      <button class="top-cta" data-view="pos">Iibka</button>
+    </header>
+
+    <main>
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero">
+          <div class="hero-text">
+            <h1 id="greeting">Subax wanaagsan</h1>
+            <p>Iib, alaab iyo diiwaangelinta macaamiisha meel qura.</p>
+            <div class="hero-actions">
+              <button class="chip primary" data-view="pos">Iibka (POS)</button>
+              <button class="chip" data-view="register">Diiwaangeli macmiil</button>
+              <button class="chip" data-view="products">Alaabta</button>
+            </div>
+          </div>
+          <div class="hero-stats" id="hero-stats"></div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="panel">
+          <h2>Alaabta sii dhammaanaysa</h2>
+          <table>
+            <thead><tr><th>Alaab</th><th>Qayb</th><th>Haray</th><th>Ugu yaraan</th></tr></thead>
+            <tbody id="low-stock"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- POS -->
+      <section id="view-pos" class="view">
+        <h2 class="page-title">Iibka (POS)</h2>
+        <div class="pos">
+          <div class="product-grid" id="pos-grid"></div>
+
+          <div class="panel cart">
+            <h2>Dambiil</h2>
+            <ul id="cart-items"></ul>
+            <div class="total"><span>Wadarta</span><strong id="cart-total">$0.00</strong></div>
+            <button class="btn" id="checkout">Bixi lacagta</button>
+            <button class="btn ghost" id="clear-cart">Faaruqi</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- REGISTER -->
+      <section id="view-register" class="view">
+        <h2 class="page-title">Is-diiwaangeli</h2>
+        <div class="panel form-panel">
+          <p class="hint">Buuxi macluumaadkaaga si aad u hesho kaarka macaamiisha Hargeisa Super-market.</p>
+
+          <form id="register-form" novalidate>
+            <label>Magaca oo dhan
+              <input type="text" id="r-name" placeholder="Tusaale: Axmed Cali Maxamuud" required>
+            </label>
+
+            <label>Taleefanka
+              <input type="tel" id="r-phone" placeholder="Tusaale: 063 4000000" required>
+            </label>
+
+            <label>Email (ikhtiyaari)
+              <input type="email" id="r-email" placeholder="magacaaga@email.com">
+            </label>
+
+            <label>Xaafadda
+              <select id="r-area" required>
+                <option value="">Dooro xaafadda</option>
+                <option>Koodbuur</option>
+                <option>Gacan Libaax</option>
+                <option>26 June</option>
+                <option>Ahmed Dhagax</option>
+                <option>Mohamed Mooge</option>
+                <option>Maxamuud Haybe</option>
+                <option>Kale</option>
+              </select>
+            </label>
+
+            <fieldset>
+              <legend>Nooca kaarka</legend>
+              <label class="radio"><input type="radio" name="r-plan" value="Caadi" checked> Caadi</label>
+              <label class="radio"><input type="radio" name="r-plan" value="Dahab"> Dahab</label>
+            </fieldset>
+
+            <p class="error" id="r-error" role="alert"></p>
+            <button type="submit" class="btn">Diiwaangeli</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="view-customers" class="view">
+        <h2 class="page-title">Macaamiisha</h2>
+        <div class="panel">
+          <table>
+            <thead><tr><th>ID</th><th>Magac</th><th>Taleefan</th><th>Xaafad</th><th>Kaarka</th><th></th></tr></thead>
+            <tbody id="customer-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section id="view-products" class="view">
+        <h2 class="page-title">Alaabta</h2>
+        <div class="panel">
+          <table>
+            <thead><tr><th>Alaab</th><th>Qayb</th><th>Qiimo</th><th>Haray</th></tr></thead>
+            <tbody id="product-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
