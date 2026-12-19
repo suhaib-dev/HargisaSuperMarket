@@ -1,5 +1,5 @@
 // ---------- 0. Backend ama Local ----------
-// "" = server isku meel (local/Render). Haddii server-ku jirin, bogga wuxuu ku wareegayaa Local mode.
+// "" = server isku meel (local/Render). Haddii server-ku jirin (GitHub Pages), wuxuu ku wareegayaa Local mode.
 const API_BASE = "";
 let mode = "server";
 
@@ -316,7 +316,7 @@ async function registerCustomer(e) {
 // ---------- 11. Bogagga ----------
 function showView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
-  document.querySelectorAll(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll(".nav-link, .bn-link").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
   document.body.classList.remove("menu-open");
   window.scrollTo({ top: 0 });
 }
