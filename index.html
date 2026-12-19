@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hargeisa Super-market</title>
+  <script>try{var t=localStorage.getItem("hsm-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -15,10 +16,9 @@
   <!-- ===== SIDEBAR ===== -->
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <!-- LOGO: ku dhig sawirkaaga folder-ka magaca "logo.png" -->
       <span class="logo">
         <b>H</b>
-        <img src="Hargeisa Supermarket Logo Banner.png" alt="Hargeisa Super-market logo"
+        <img src="Hargeisa%20Supermarket%20Logo%20Banner.png" alt="Hargeisa Super-market logo"
              onload="this.previousElementSibling.hidden = true"
              onerror="this.remove()">
       </span>
@@ -55,6 +55,7 @@
       </button>
       <input type="search" id="search" placeholder="Raadi alaab ama macmiil..." aria-label="Raadi">
       <button class="top-cta" data-view="pos">Iibka</button>
+      <button class="icon-btn" id="theme-btn" aria-label="Beddel mowduuca">🌙</button>
     </header>
 
     <main>
@@ -167,6 +168,15 @@
       </section>
     </main>
   </div>
+
+  <!-- ===== Bar hoose (mobile) ===== -->
+  <nav class="bottom-nav" aria-label="Menu hoose">
+    <button class="bn-link active" data-view="dashboard"><span>🏠</span>Dashboard</button>
+    <button class="bn-link" data-view="pos"><span>🛒</span>Iibka</button>
+    <button class="bn-link" data-view="register"><span>📝</span>Diiwaan</button>
+    <button class="bn-link" data-view="customers"><span>👥</span>Macaamiil</button>
+    <button class="bn-link" data-view="products"><span>📦</span>Alaab</button>
+  </nav>
 
   <div class="toast" id="toast" role="status"></div>
   <script src="script.js"></script>
