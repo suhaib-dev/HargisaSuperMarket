@@ -378,3 +378,79 @@ $("#search").addEventListener("input", (e) => {
 // ---------- 13. Bilow ----------
 renderHeader();
 load();
+// ===== KORDHIN: qaybaha, lacag bixinta, rasiidka =====
+let category = "Dhammaan";
+
+const chips = document.createElement("div");
+chips.className = "cats";
+$("#view-pos .pos").before(chips);
+
+renderPos = function (filter = "") {
+  const cats = ["Dhammaan", ...new Set(products.map((p) => p.cat))];
+  chips.innerHTML = cats.map((c) =>
+    `<button type="button" aria-pressed="${c === category}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+
+  const list = products.filter((p) =>
+    (category === "Dhammaan" || p.cat === category) && matches(p.name + " " + p.cat, filter));
+  $("#pos-grid").innerHTML = list.map((p) => `
+    <button class="product" data-id="${p.id}" ${p.stock === 0 ? "disabled" : ""}>
+      <strong>${escapeHtml(p.name)}</strong>
+      <span>${p.stock === 0 ? "Waa dhamaaday" : `Haray ${p.stock}`}</span>
+      <span class="price">${money(p.price)}</span>
+    </button>`).join("") || `<p class="empty">Alaab lama helin.</p>`;
+};
+
+chips.addEventListener("click", (e) => {
+  if (!e.target.dataset.cat) return;
+  category = e.target.dataset.cat;
+  renderPos($("#search").value);
+});
+
+// ---------- Habka lacag bixinta ----------
+$("#checkout").insertAdjacentHTML("beforebegin", `
+  <fieldset class="pay"><legend>Habka lacag bixinta</legend>
+    ${["Caddaan", "ZAAD", "e-Dahab"].map((m, i) =>
+      `<label class="radio"><input type="radio" name="pay" value="${m}" ${i ? "" : "checked"}> ${m}</label>`).join("")}
+  </fieldset>`);
+
+// ---------- Rasiidka ----------
+const receipt = document.createElement("dialog");
+receipt.id = "receipt";
+document.body.append(receipt);
+
+function showReceipt(lines, total, method) {
+  receipt.innerHTML = `
+    <h2>Hargeisa Super-market</h2>
+    <p>Laanta Hargeisa Dhexe<br>${new Date().toLocaleString("en-GB")}</p>
+    <table>${lines.map((l) =>
+      `<tr><td>${l.qty} × ${escapeHtml(l.name)}</td><td>${money(l.price * l.qty)}</td></tr>`).join("")}
+      <tr class="sum"><td>Wadarta</td><td>${money(total)}</td></tr></table>
+    <p>Lacagta: ${method}<br>Mahadsanid!</p>
+    <div class="receipt-actions">
+      <button class="btn" onclick="window.print()">Daabac</button>
+      <button class="btn ghost" onclick="this.closest('dialog').close()">Xidh</button>
+    </div>`;
+  receipt.showModal();
+}
+
+// Badhanka cusub wuxuu beddelayaa kii hore (si aan laba jeer loo iibin)
+const payBtn = $("#checkout").cloneNode(true);
+$("#checkout").replaceWith(payBtn);
+payBtn.addEventListener("click", async () => {
+  if (!cart.length) return toast("Dooro alaab marka hore");
+  const lines = cart.map((l) => ({ ...findProduct(l.id), qty: l.qty }));
+  const method = document.querySelector('input[name="pay"]:checked').value;
+  payBtn.disabled = true;
+  try {
+    const sale = await api("/api/sales", { method: "POST", body: { items: cart } });
+    cart = [];
+    await load();
+    showReceipt(lines, sale.total, method);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    payBtn.disabled = false;
+  }
+});
+
+if (products.length) refresh();
